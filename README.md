@@ -77,6 +77,10 @@ A interface ativa fica em `src/main/resources/static/` e é servida pela API em 
 
 Os profissionais iniciais e as descrições recebidas são fictícios e foram incluídos pela migração `V3__agenda_profissionais_servicos.sql`. Solicitações públicas ficam com status `SOLICITADO`; a confirmação é feita manualmente pela equipe. Envio automático de e-mail/SMS ainda depende da configuração de um provedor de notificações.
 
+### Imagens do site
+
+As imagens das páginas públicas são fotografias ilustrativas de bancos de imagens e não representam as instalações nem os profissionais da Clínica Xavier. Os arquivos são mantidos localmente em `src/main/resources/static/images/`, sem carregamento remoto em tempo de execução.
+
 Os horários de trabalho não são presumidos: a equipe precisa cadastrar a disponibilidade semanal de cada profissional em `/equipe.html`. A busca pública e interna mostra apenas horários futuros que respeitam o serviço, bloqueios e consultas existentes. O PostgreSQL também rejeita sobreposições concorrentes para o mesmo profissional.
 
 ## Pendências antes de produção
