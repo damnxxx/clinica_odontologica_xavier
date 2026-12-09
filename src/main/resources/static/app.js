@@ -428,10 +428,11 @@ function renderClient(client) {
   return card;
 }
 
-async function loadClients() {
-  showMessage(listMessage, "Carregando cadastros...");
+async function loadClients(ordenarComMergeSort = false) {
+  showMessage(listMessage, ordenarComMergeSort ? "Atualizando lista e executando Merge Sort..." : "Carregando cadastros...");
   try {
-    const clients = await apiRequest("/api/clientes");
+    const endpoint = ordenarComMergeSort ? "/api/clientes/ordenados" : "/api/clientes";
+    const clients = await apiRequest(endpoint);
     clientList.replaceChildren();
     if (!clients.length) {
       showMessage(listMessage, "Ainda não há clientes cadastrados.");
@@ -587,7 +588,7 @@ addAddressButton.addEventListener("click", () => {
   appendAddressEditor(clientAddresses);
   showMessage(clientMessage, "");
 });
-refreshButton.addEventListener("click", loadClients);
+refreshButton.addEventListener("click", () => loadClients(true));
 document.querySelector("#agenda-refresh")?.addEventListener("click", loadAgenda);
 agendaForm?.addEventListener("submit", async (event) => {
   event.preventDefault(); showMessage(agendaFormMessage, "Buscando horários livres..."); slotList.replaceChildren(); bookSlotForm.classList.add("hidden"); selectedAvailableSlot=null;
