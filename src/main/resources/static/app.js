@@ -441,11 +441,22 @@ function renderClient(client) {
   return card;
 }
 
-async function loadClients(ordenarComMergeSort = false) {
+async function loadClients(ordenarComMergeSort = false, novoClienteId = null) {
   showMessage(listMessage, ordenarComMergeSort ? "Atualizando lista e executando Merge Sort..." : "Carregando cadastros...");
   try {
     const endpoint = ordenarComMergeSort ? "/api/clientes/ordenados" : "/api/clientes";
     const clients = await apiRequest(endpoint);
+
+    // O cadastro recém-criado fica no início sem ordenar os demais registros.
+    // O Merge Sort continua restrito ao clique em "Atualizar Lista".
+    if (!ordenarComMergeSort && novoClienteId) {
+      const novoClienteIndex = clients.findIndex((client) => client.id === novoClienteId);
+      if (novoClienteIndex > 0) {
+        const [novoCliente] = clients.splice(novoClienteIndex, 1);
+        clients.unshift(novoCliente);
+      }
+    }
+
     clientList.replaceChildren();
     if (!clients.length) {
       showMessage(listMessage, "Ainda não há clientes cadastrados.");
@@ -529,12 +540,12 @@ clientForm.addEventListener("submit", async (event) => {
   showMessage(clientMessage, "Salvando cadastro...");
   const payload = { ...readClientFields(clientForm), enderecos: collectAddressEditors(clientAddresses) };
   try {
-    await apiRequest("/api/clientes", { method: "POST", body: JSON.stringify(payload) });
+    const novoCliente = await apiRequest("/api/clientes", { method: "POST", body: JSON.stringify(payload) });
     clientForm.reset();
     clientAddresses.replaceChildren();
     appendAddressEditor(clientAddresses);
     showMessage(clientMessage, "Cliente cadastrado com sucesso.");
-    await loadClients();
+    await loadClients(false, novoCliente.id);
   } catch (error) {
     showMessage(clientMessage, error.message || "Não foi possível cadastrar o cliente.", true);
   }
