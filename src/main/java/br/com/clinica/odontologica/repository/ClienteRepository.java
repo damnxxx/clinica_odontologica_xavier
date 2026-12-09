@@ -91,6 +91,16 @@ public class ClienteRepository {
         return clientes;
     }
 
+    /**
+     * Recupera pacientes sem ordenação no SQL, exclusivamente para a demonstração
+     * acadêmica do algoritmo de ordenação implementado na aplicação.
+     */
+    public List<Cliente> findAllSemOrdenacao() {
+        List<Cliente> clientes = jdbc.query(SELECT_CLIENTE, clienteMapper);
+        clientes.forEach(this::carregarEnderecos);
+        return clientes;
+    }
+
     public Optional<Cliente> findById(UUID id) {
         List<Cliente> encontrados = jdbc.query(SELECT_CLIENTE + " WHERE id = ?", clienteMapper, id);
         if (encontrados.isEmpty()) return Optional.empty();

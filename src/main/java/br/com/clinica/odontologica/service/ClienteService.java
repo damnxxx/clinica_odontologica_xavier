@@ -35,6 +35,15 @@ public class ClienteService {
         return repository.findAll().stream().map(ClienteResponse::from).toList();
     }
 
+    /**
+     * Lista pacientes sem ORDER BY para permitir a ordenação manual por Merge Sort
+     * na camada de aplicação, conforme o requisito do Projeto Integrador.
+     */
+    @Transactional(readOnly = true)
+    public List<ClienteResponse> listarSemOrdenacao() {
+        return repository.findAllSemOrdenacao().stream().map(ClienteResponse::from).toList();
+    }
+
     @Transactional(readOnly = true)
     public ClienteResponse consultar(UUID id) {
         return ClienteResponse.from(buscar(id));
