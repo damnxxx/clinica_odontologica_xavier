@@ -63,13 +63,17 @@ A API também mantém operações de consulta, atualização e exclusão de ende
 
 Execute `mvn verify`. Os testes de integração usam H2 em memória com perfil `test`; eles validam o fluxo de autenticação e regras básicas do cadastro, mas não substituem uma execução de validação contra PostgreSQL real.
 
-## IA Factory
+## Projeto Integrador — Estruturas de Dados
 
-1. Leia `input/application-story.md`.
-2. Consulte `docs/memory-bank/project-context.md`, `docs/specs/non-functional-requirements.md` e `docs/architecture/target-architecture.md`.
-3. Siga os prompts em `.github/prompts/`: protótipo → especificação → backend → frontend → revisão.
-4. Consulte os agentes em `.github/agents/` e instruções em `.github/instructions/` e `.github/skills/`.
-5. Atualize memória, especificações, testes e documentação quando decisões mudarem.
+O Projeto Integrador propõe relacionar as estruturas de dados lineares à rotina da Clínica Odontológica Xavier. As aplicações previstas são:
+
+- **Fila de atendimento (FIFO — First In, First Out):** organizar os pacientes pela ordem de chegada. A inclusão acontece no final da fila e a chamada do próximo paciente remove o elemento do início.
+- **Pilha de ações (LIFO — Last In, First Out):** manter ações administrativas recentes para permitir desfazer a última operação realizada antes das anteriores.
+- **Ordenação de pacientes com Merge Sort:** organizar os registros por nome na camada da aplicação. Para cumprir o requisito acadêmico, os dados devem ser consultados sem `ORDER BY` e ordenados pelo algoritmo implementado pelo grupo, sem recorrer a funções nativas de ordenação.
+
+As complexidades esperadas para uma implementação com fila encadeada com referências para início e fim e pilha encadeada com referência para o topo são O(1) para inserir/remover na fila e empilhar/desempilhar. O Merge Sort possui tempo O(n log n) e utiliza espaço auxiliar O(n).
+
+**Status no repositório:** esta seção documenta o desenho previsto para o Projeto Integrador. Na versão atualmente publicada na branch `main`, as classes específicas de fila, pilha e Merge Sort ainda não foram localizadas. Portanto, não considere essas operações disponíveis no sistema até que a implementação seja adicionada e integrada ao código.
 
 ## Interface
 
