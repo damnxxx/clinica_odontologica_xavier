@@ -128,11 +128,24 @@ async function loadAgendaOptions() {
 }
 
 function renderAvailableSlot(slot) {
-  const item=document.createElement("article"); item.className="slot-card";
-  addText(item,"strong",new Date(slot.inicio).toLocaleString("pt-BR"));
-  addText(item,"p",`${slot.profissionalNome} · ${slot.servicoNome}`);
-  const button=document.createElement("button"); button.type="button"; button.className="button secondary"; button.textContent="Selecionar paciente";
-  button.addEventListener("click",()=>selectSlotForPatient(slot)); item.append(button); return item;
+  const item = document.createElement("article");
+  item.className = "slot-card";
+
+  // Agrupa as informações para que data e profissional possam quebrar linha
+  // sem disputar horizontalmente o espaço do botão.
+  const info = document.createElement("div");
+  info.className = "slot-card-info";
+  addText(info, "strong", new Date(slot.inicio).toLocaleString("pt-BR"));
+  addText(info, "p", `${slot.profissionalNome} · ${slot.servicoNome}`);
+
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "button secondary";
+  button.textContent = "Selecionar paciente";
+  button.addEventListener("click", () => selectSlotForPatient(slot));
+
+  item.append(info, button);
+  return item;
 }
 
 async function selectSlotForPatient(slot) {
