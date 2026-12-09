@@ -1,6 +1,7 @@
 package br.com.clinica.odontologica.repository;
 
 import br.com.clinica.odontologica.dto.*;
+import br.com.clinica.odontologica.estruturas.FilaAtendimento;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import java.sql.Timestamp;
@@ -84,7 +85,27 @@ public class AgendaRepository {
         return jdbc.query("SELECT a.id,a.paciente_id,a.paciente_nome,a.paciente_email,a.paciente_telefone,a.profissional_id,p.nome profissional_nome,a.servico_id,s.nome servico_nome,a.inicio,a.status,a.observacao FROM agendamentos a JOIN profissionais p ON p.id=a.profissional_id JOIN servicos s ON s.id=a.servico_id ORDER BY a.inicio DESC",
             (rs,n)->new AgendamentoResponse(rs.getObject("id",UUID.class),rs.getObject("paciente_id",UUID.class),rs.getString("paciente_nome"),rs.getString("paciente_email"),rs.getString("paciente_telefone"),rs.getObject("profissional_id",UUID.class),rs.getString("profissional_nome"),rs.getObject("servico_id",UUID.class),rs.getString("servico_nome"),rs.getTimestamp("inicio").toLocalDateTime(),rs.getString("status"),rs.getString("observacao")));
     }
+    public FilaAtendimento<AgendamentoResponse> filaAgendamentos(boolean bloquear) {
+        String sql = "SELECT a.id,a.paciente_id,a.paciente_nome,a.paciente_email,a.paciente_telefone,a.profissional_id,p.nome profissional_nome,a.servico_id,s.nome servico_nome,a.inicio,a.status,a.observacao FROM agendamentos a JOIN profissionais p ON p.id=a.profissional_id JOIN servicos s ON s.id=a.servico_id WHERE a.status IN ('SOLICITADO','CONFIRMADO') ORDER BY a.fila_ordem" + (bloquear ? " FOR UPDATE OF a" : "");
+        List<AgendamentoResponse> pendentes = jdbc.query(sql, this::mapearAgendamento);
+        FilaAtendimento<AgendamentoResponse> fila = new FilaAtendimento<>();
+        pendentes.forEach(fila::enfileirar);
+        return fila;
+    }
+    public List<AgendamentoResponse> listaFilaAgendamentos() {
+        return filaAgendamentos(false).listar();
+    }
+    private AgendamentoResponse mapearAgendamento(java.sql.ResultSet rs, int n) throws java.sql.SQLException {
+        return new AgendamentoResponse(rs.getObject("id",UUID.class),rs.getObject("paciente_id",UUID.class),rs.getString("paciente_nome"),rs.getString("paciente_email"),rs.getString("paciente_telefone"),rs.getObject("profissional_id",UUID.class),rs.getString("profissional_nome"),rs.getObject("servico_id",UUID.class),rs.getString("servico_nome"),rs.getTimestamp("inicio").toLocalDateTime(),rs.getString("status"),rs.getString("observacao"));
+    }
+    public boolean marcarConcluido(UUID id) {
+        return jdbc.update("UPDATE agendamentos SET status='CONCLUIDO' WHERE id=? AND status IN ('SOLICITADO','CONFIRMADO')", id) == 1;
+    }
     public boolean atualizar(UUID id,String status,UUID pacienteId) {
+        if ("SOLICITADO".equals(status) || "CONFIRMADO".equals(status)) {
+            int reativado = jdbc.update("UPDATE agendamentos SET status=?,paciente_id=COALESCE(?,paciente_id),fila_ordem=DEFAULT WHERE id=? AND status IN ('CANCELADO','CONCLUIDO')",status,pacienteId,id);
+            if (reativado > 0) return true;
+        }
         return jdbc.update("UPDATE agendamentos SET status=?,paciente_id=COALESCE(?,paciente_id) WHERE id=?",status,pacienteId,id)>0;
     }
 }

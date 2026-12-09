@@ -5,6 +5,7 @@ import br.com.clinica.odontologica.exception.RecursoNaoEncontradoException;
 import br.com.clinica.odontologica.exception.RegraNegocioException;
 import br.com.clinica.odontologica.repository.AgendaRepository;
 import br.com.clinica.odontologica.repository.ClienteRepository;
+import br.com.clinica.odontologica.estruturas.FilaAtendimento;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +27,15 @@ public class AgendaService {
     @Transactional public UUID cadastrarProfissional(ProfissionalRequest request) { return repository.inserirProfissional(request); }
     @Transactional public UUID cadastrarServico(ServicoRequest request) { return repository.inserirServico(request); }
     public List<AgendamentoResponse> agendamentos() { return repository.agendamentos(); }
+    @Transactional(readOnly = true) public List<AgendamentoResponse> filaAgendamentos() { return repository.listaFilaAgendamentos(); }
+
+    @Transactional public AgendamentoResponse atenderProximo() {
+        FilaAtendimento<AgendamentoResponse> fila = repository.filaAgendamentos(true);
+        if (fila.estaVazia()) throw new RegraNegocioException("Não há agendamentos pendentes na fila.");
+        AgendamentoResponse proximo = fila.desenfileirar().orElseThrow();
+        if (!repository.marcarConcluido(proximo.id())) throw new RegraNegocioException("O próximo agendamento foi alterado; atualize a fila e tente novamente.");
+        return proximo;
+    }
 
     public List<DisponibilidadeResponse> disponibilidades(UUID profissionalId) {
         exigirProfissionalAtivo(profissionalId);
@@ -120,6 +130,7 @@ public class AgendaService {
         if(!repository.profissionalAtivo(id)) throw new RecursoNaoEncontradoException("Profissional não encontrado.");
     }
     @Transactional public void atualizar(UUID id,AgendamentoStatusRequest r) {
+        if ("CONCLUIDO".equals(r.status())) throw new RegraNegocioException("Para concluir um atendimento, use 'Atender próximo da fila' e respeite a ordem FIFO.");
         if (!repository.atualizar(id,r.status(),r.pacienteId())) throw new RecursoNaoEncontradoException("Agendamento não encontrado.");
     }
 }

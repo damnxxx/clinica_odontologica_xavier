@@ -86,7 +86,17 @@ public class ClienteRepository {
     }
 
     public List<Cliente> findAll() {
-        List<Cliente> clientes = jdbc.query(SELECT_CLIENTE + " ORDER BY nome, id", clienteMapper);
+        List<Cliente> clientes = jdbc.query(SELECT_CLIENTE, clienteMapper);
+        clientes.forEach(this::carregarEnderecos);
+        return clientes;
+    }
+
+    /**
+     * Recupera pacientes sem ordenação no SQL, exclusivamente para a demonstração
+     * acadêmica do algoritmo de ordenação implementado na aplicação.
+     */
+    public List<Cliente> findAllSemOrdenacao() {
+        List<Cliente> clientes = jdbc.query(SELECT_CLIENTE, clienteMapper);
         clientes.forEach(this::carregarEnderecos);
         return clientes;
     }

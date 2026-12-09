@@ -55,6 +55,7 @@
         <div id="available-slot-list" class="slot-list" aria-live="polite"></div>
         <form id="book-slot-form" class="form-grid two-columns hidden"><h3 class="full-width">Confirmar com paciente cadastrado</h3><p id="selected-slot-label" class="muted full-width"></p><label>Paciente<select name="pacienteId" required></select></label><label>Observação (opcional)<input name="observacao" maxlength="500"></label><div class="full-width form-actions"><button class="button" type="submit">Confirmar consulta</button><button id="cancel-slot-selection" class="button secondary" type="button">Cancelar</button><p id="book-slot-message" class="message" role="status"></p></div></form>
       </section>
+      <section class="panel"><div class="section-heading"><div><p class="eyebrow">FILA FIFO</p><h2>Próximos atendimentos</h2><p class="muted">Os agendamentos são processados na ordem em que foram cadastrados.</p></div><button id="attend-next-button" class="button" type="button">Atender próximo da fila</button></div><div id="appointment-queue" class="appointment-list" aria-live="polite"></div></section>
       <section class="panel"><div class="section-heading"><div><p class="eyebrow">CONSULTAS</p><h2>Agenda da clínica</h2></div></div><div id="appointment-list" class="appointment-list" aria-live="polite"></div><p id="appointment-message" class="message" role="status"></p></section>
       </section>
 
@@ -122,6 +123,7 @@
         <p class="muted full-width">Os endereços são alterados separadamente nos cartões do cliente.</p>
         <div class="full-width form-actions">
           <button class="button" type="submit">Salvar alterações</button>
+          <button id="undo-client-edit" class="button secondary" type="button" disabled>Desfazer</button>
           <p id="edit-client-message" class="message" role="status" aria-live="polite"></p>
         </div>
       </form>

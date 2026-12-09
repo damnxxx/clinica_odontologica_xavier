@@ -6,6 +6,7 @@ import br.com.clinica.odontologica.exception.RegraNegocioException;
 import br.com.clinica.odontologica.model.Cliente;
 import br.com.clinica.odontologica.model.Endereco;
 import br.com.clinica.odontologica.repository.ClienteRepository;
+import br.com.clinica.odontologica.estruturas.MergeSortClientes;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,9 +31,21 @@ public class ClienteService {
         return ClienteResponse.from(repository.inserir(cliente));
     }
 
+    /**
+     * Lista pacientes na ordem retornada pelo banco, sem aplicar ordenação.
+     * A ordenação acadêmica é executada somente pela ação explícita de atualização.
+     */
     @Transactional(readOnly = true)
     public List<ClienteResponse> listar() {
-        return repository.findAll().stream().map(ClienteResponse::from).toList();
+        return repository.findAllSemOrdenacao().stream().map(ClienteResponse::from).toList();
+    }
+
+    /** Executa o Merge Sort manualmente na camada de aplicação. */
+    @Transactional(readOnly = true)
+    public List<ClienteResponse> listarOrdenados() {
+        List<ClienteResponse> pacientes = repository.findAllSemOrdenacao()
+                .stream().map(ClienteResponse::from).toList();
+        return MergeSortClientes.ordenarPorNome(pacientes);
     }
 
     @Transactional(readOnly = true)

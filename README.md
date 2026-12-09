@@ -65,15 +65,31 @@ Execute `mvn verify`. Os testes de integração usam H2 em memória com perfil `
 
 ## Projeto Integrador — Estruturas de Dados
 
-O Projeto Integrador propõe relacionar as estruturas de dados lineares à rotina da Clínica Odontológica Xavier. As aplicações previstas são:
+As estruturas estão implementadas em Java no pacote `br.com.clinica.odontologica.estruturas`.
 
-- **Fila de atendimento (FIFO — First In, First Out):** organizar os pacientes pela ordem de chegada. A inclusão acontece no final da fila e a chamada do próximo paciente remove o elemento do início.
-- **Pilha de ações (LIFO — Last In, First Out):** manter ações administrativas recentes para permitir desfazer a última operação realizada antes das anteriores.
-- **Ordenação de pacientes com Merge Sort:** organizar os registros por nome na camada da aplicação. Para cumprir o requisito acadêmico, os dados devem ser consultados sem `ORDER BY` e ordenados pelo algoritmo implementado pelo grupo, sem recorrer a funções nativas de ordenação.
+- **Fila de atendimento (FIFO):** `FilaAtendimento<T>` é uma fila encadeada com referências para início e fim. Inserção e remoção são O(1). A agenda persiste a ordem de chegada em `fila_ordem`; a equipe pode consultar `/api/agendamentos/fila` e atender o próximo em `/api/agendamentos/atender-proximo`.
+- **Pilha de ações (LIFO):** `PilhaAcoes<T>` é uma pilha encadeada com referência para o topo. Empilhar e desempilhar são O(1). A interface também usa uma pilha em memória para desfazer alterações de cadastro enquanto a edição permanece aberta.
+- **Ordenação de pacientes:** `MergeSortClientes` implementa Merge Sort manual e estável, com tempo O(n log n) e espaço auxiliar O(n). A listagem busca registros sem `ORDER BY` e os ordena na aplicação, sem método nativo de ordenação.
 
-As complexidades esperadas para uma implementação com fila encadeada com referências para início e fim e pilha encadeada com referência para o topo são O(1) para inserir/remover na fila e empilhar/desempilhar. O Merge Sort possui tempo O(n log n) e utiliza espaço auxiliar O(n).
+### Executar a demonstração no terminal do IntelliJ
 
-**Status no repositório:** esta seção documenta o desenho previsto para o Projeto Integrador. Na versão atualmente publicada na branch `main`, as classes específicas de fila, pilha e Merge Sort ainda não foram localizadas. Portanto, não considere essas operações disponíveis no sistema até que a implementação seja adicionada e integrada ao código.
+Com o PostgreSQL ativo e as variáveis locais configuradas, execute na raiz do projeto:
+
+```bash
+mvn spring-boot:run -Dspring-boot.run.arguments="--app.demo-estruturas.enabled=true"
+```
+
+No PowerShell do IntelliJ, se `mvn` não estiver no `PATH`, use o Maven incluído na instalação do IntelliJ:
+
+```powershell
+& 'C:\Program Files\JetBrains\IntelliJ IDEA 2026.2.3\plugins\maven-plugin\lib\maven3\bin\mvn.cmd' spring-boot:run '-Dspring-boot.run.arguments=--app.demo-estruturas.enabled=true'
+```
+
+A demonstração imprime exemplos fictícios no terminal para mostrar FIFO, LIFO e a saída do Merge Sort, sem ler ou alterar dados reais de pacientes. Para executar os testes unitários das estruturas:
+
+```bash
+mvn -Dtest=EstruturasLinearesTest test
+```
 
 ## Interface
 

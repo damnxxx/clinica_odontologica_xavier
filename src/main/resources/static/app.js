@@ -24,6 +24,9 @@ const addressDialogTitle = document.querySelector("#address-dialog-title");
 const sessionLabel = document.querySelector("#session-label");
 const agendaForm = document.querySelector("#agenda-form");
 const appointmentList = document.querySelector("#appointment-list");
+const appointmentQueue = document.querySelector("#appointment-queue");
+const attendNextButton = document.querySelector("#attend-next-button");
+const undoClientEditButton = document.querySelector("#undo-client-edit");
 const appointmentMessage = document.querySelector("#appointment-message");
 const agendaFormMessage = document.querySelector("#agenda-form-message");
 const professionalForm = document.querySelector("#professional-form");
@@ -40,6 +43,29 @@ let accessToken = sessionStorage.getItem("accessToken") || "";
 let signedInEmail = sessionStorage.getItem("signedInEmail") || "";
 let editingClient = null;
 let selectedAvailableSlot = null;
+
+class Pilha {
+  constructor() { this.itens = []; }
+  empilhar(item) { this.itens.push(item); }
+  desempilhar() { return this.itens.pop(); }
+  topo() { return this.itens[this.itens.length - 1]; }
+  estaVazia() { return this.itens.length === 0; }
+  limpar() { this.itens.length = 0; }
+}
+const historicoEdicaoCliente = new Pilha();
+
+function copiarCliente(cliente) {
+  return { ...cliente, enderecos: (cliente.enderecos || []).map((endereco) => ({ ...endereco })) };
+}
+
+function preencherFormularioEdicao(cliente) {
+  editingClient = copiarCliente(cliente);
+  ["nome", "cpf", "email", "telefone", "dataNascimento", "observacoesClinicas"].forEach((name) => {
+    clientEditForm.elements.namedItem(name).value = editingClient[name] || "";
+  });
+  editDialogTitle.textContent = `Alterar cliente: ${editingClient.nome}`;
+  undoClientEditButton.disabled = historicoEdicaoCliente.estaVazia();
+}
 
 const addressFields = [
   ["logradouro", "Logradouro", 120, true],
@@ -189,7 +215,7 @@ function renderAppointment(appointment) {
   if (appointment.observacao) addText(card, "p", appointment.observacao);
   const actions = document.createElement("div"); actions.className = "action-row";
   const status = document.createElement("select");
-  [["SOLICITADO", "Solicitado"], ["CONFIRMADO", "Confirmado"], ["CANCELADO", "Cancelado"], ["CONCLUIDO", "Concluído"]].forEach(([value, label]) => status.add(new Option(label, value)));
+  [["SOLICITADO", "Solicitado"], ["CONFIRMADO", "Confirmado"], ["CANCELADO", "Cancelado"], ["CONCLUIDO", "Concluído"]].forEach(([value, label]) => { const option = new Option(label, value); if (value === "CONCLUIDO") option.disabled = true; status.add(option); });
   status.value = appointment.status; status.setAttribute("aria-label", `Status do agendamento de ${appointment.pacienteNome}`);
   status.addEventListener("change", async () => { try { await apiRequest(`/api/agendamentos/${appointment.id}`, { method: "PATCH", body: JSON.stringify({ status: status.value, pacienteId: appointment.pacienteId }) }); showMessage(appointmentMessage, "Status do agendamento atualizado."); await loadAgenda(); } catch (error) { status.value = appointment.status; showMessage(appointmentMessage, error.message, true); } });
   actions.append(status); card.append(actions); return card;
@@ -198,8 +224,16 @@ function renderAppointment(appointment) {
 async function loadAgenda() {
   if (!appointmentList || !accessToken) return;
   try {
-    const appointments = await apiRequest("/api/agendamentos"); appointmentList.replaceChildren();
+    const [appointments, queue] = await Promise.all([apiRequest("/api/agendamentos"), apiRequest("/api/agendamentos/fila")]); appointmentList.replaceChildren(); appointmentQueue.replaceChildren();
     appointments.forEach((appointment) => appointmentList.append(renderAppointment(appointment)));
+    queue.forEach((appointment, index) => {
+      const item = document.createElement("article"); item.className = "appointment-card";
+      addText(item, "h3", `${index + 1}. ${new Date(appointment.inicio).toLocaleString("pt-BR")} · ${appointment.pacienteNome}`);
+      addText(item, "p", `${appointment.servicoNome} com ${appointment.profissionalNome} · ${appointment.status}`);
+      appointmentQueue.append(item);
+    });
+    attendNextButton.disabled = queue.length === 0;
+    if (!queue.length) addText(appointmentQueue, "p", "A fila está vazia.");
     showMessage(appointmentMessage, appointments.length ? `${appointments.length} agendamento(s).` : "Ainda não há agendamentos.");
   } catch (error) { showMessage(appointmentMessage, error.message, true); }
 }
@@ -407,10 +441,11 @@ function renderClient(client) {
   return card;
 }
 
-async function loadClients() {
-  showMessage(listMessage, "Carregando cadastros...");
+async function loadClients(ordenarComMergeSort = false) {
+  showMessage(listMessage, ordenarComMergeSort ? "Atualizando lista e executando Merge Sort..." : "Carregando cadastros...");
   try {
-    const clients = await apiRequest("/api/clientes");
+    const endpoint = ordenarComMergeSort ? "/api/clientes/ordenados" : "/api/clientes";
+    const clients = await apiRequest(endpoint);
     clientList.replaceChildren();
     if (!clients.length) {
       showMessage(listMessage, "Ainda não há clientes cadastrados.");
@@ -424,11 +459,8 @@ async function loadClients() {
 }
 
 function openClientDialog(client) {
-  editingClient = client;
-  editDialogTitle.textContent = `Alterar cliente: ${client.nome}`;
-  ["nome", "cpf", "email", "telefone", "dataNascimento", "observacoesClinicas"].forEach((name) => {
-    clientEditForm.elements.namedItem(name).value = client[name] || "";
-  });
+  historicoEdicaoCliente.limpar();
+  preencherFormularioEdicao(client);
   showMessage(editClientMessage, "");
   clientDialog.showModal();
 }
@@ -512,18 +544,38 @@ clientEditForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!editingClient) return;
   showMessage(editClientMessage, "Salvando alterações...");
+  const estadoAnterior = copiarCliente(editingClient);
   const payload = {
     ...readClientFields(clientEditForm),
     enderecos: editingClient.enderecos.map(({ id, ...address }) => address)
   };
   try {
-    await apiRequest(`/api/clientes/${editingClient.id}`, { method: "PUT", body: JSON.stringify(payload) });
-    clientDialog.close();
-    editingClient = null;
+    const atualizado = await apiRequest(`/api/clientes/${editingClient.id}`, { method: "PUT", body: JSON.stringify(payload) });
+    historicoEdicaoCliente.empilhar(estadoAnterior);
+    preencherFormularioEdicao(atualizado);
     await loadClients();
-    showMessage(listMessage, "Dados do cliente alterados.");
+    showMessage(editClientMessage, "Alterações salvas. Você pode continuar editando ou desfazer.");
   } catch (error) {
     showMessage(editClientMessage, error.message || "Não foi possível alterar o cliente.", true);
+  }
+});
+
+undoClientEditButton.addEventListener("click", async () => {
+  if (!editingClient || historicoEdicaoCliente.estaVazia()) return;
+  const anterior = historicoEdicaoCliente.topo();
+  const payload = { nome: anterior.nome, cpf: anterior.cpf, email: anterior.email, telefone: anterior.telefone,
+    dataNascimento: anterior.dataNascimento, observacoesClinicas: anterior.observacoesClinicas,
+    enderecos: anterior.enderecos.map(({ id, ...address }) => address) };
+  undoClientEditButton.disabled = true;
+  try {
+    const restaurado = await apiRequest(`/api/clientes/${anterior.id}`, { method: "PUT", body: JSON.stringify(payload) });
+    historicoEdicaoCliente.desempilhar();
+    preencherFormularioEdicao(restaurado);
+    await loadClients();
+    showMessage(editClientMessage, "Última alteração desfeita.");
+  } catch (error) {
+    undoClientEditButton.disabled = historicoEdicaoCliente.estaVazia();
+    showMessage(editClientMessage, error.message || "Não foi possível desfazer a alteração.", true);
   }
 });
 
@@ -549,7 +601,7 @@ addAddressButton.addEventListener("click", () => {
   appendAddressEditor(clientAddresses);
   showMessage(clientMessage, "");
 });
-refreshButton.addEventListener("click", loadClients);
+refreshButton.addEventListener("click", () => loadClients(true));
 document.querySelector("#agenda-refresh")?.addEventListener("click", loadAgenda);
 agendaForm?.addEventListener("submit", async (event) => {
   event.preventDefault(); showMessage(agendaFormMessage, "Buscando horários livres..."); slotList.replaceChildren(); bookSlotForm.classList.add("hidden"); selectedAvailableSlot=null;
@@ -592,6 +644,15 @@ serviceForm?.addEventListener("submit", async (event) => {
 });
 logoutButton.addEventListener("click", showSignedOut);
 closeClientDialogButton.addEventListener("click", () => clientDialog.close());
+clientDialog.addEventListener("close", () => { editingClient = null; historicoEdicaoCliente.limpar(); undoClientEditButton.disabled = true; });
+attendNextButton?.addEventListener("click", async () => {
+  attendNextButton.disabled = true;
+  try {
+    const atendido = await apiRequest("/api/agendamentos/atender-proximo", { method: "POST" });
+    showMessage(appointmentMessage, `Atendimento de ${atendido.pacienteNome} processado pela ordem da fila.`);
+    await loadAgenda();
+  } catch (error) { showMessage(appointmentMessage, error.message, true); await loadAgenda(); }
+});
 closeAddressDialogButton.addEventListener("click", () => addressDialog.close());
 
 appendAddressEditor(clientAddresses);

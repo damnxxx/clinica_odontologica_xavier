@@ -17,6 +17,7 @@ public class ClienteController {
     @PostMapping @ResponseStatus(HttpStatus.CREATED)
     public ClienteResponse cadastrar(@Valid @RequestBody ClienteRequest request) { return service.cadastrar(request); }
     @GetMapping public List<ClienteResponse> listar() { return service.listar(); }
+    @GetMapping("/ordenados") public List<ClienteResponse> listarOrdenados() { return service.listarOrdenados(); }
     @GetMapping("/{id}") public ClienteResponse consultar(@PathVariable UUID id) { return service.consultar(id); }
     @PutMapping("/{id}") public ClienteResponse atualizar(@PathVariable UUID id, @Valid @RequestBody ClienteRequest request) { return service.atualizar(id, request); }
     @DeleteMapping("/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) public void excluir(@PathVariable UUID id) { service.excluir(id); }

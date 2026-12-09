@@ -63,6 +63,18 @@ class AgendaServiceIntegrationTest {
         assertEquals("CONFIRMADO",criado.status());
     }
 
+    @Test void filaAtendeNaOrdemDeChegadaEConcluiOProximo(){
+        LocalDate dia=LocalDate.now(FUSO).plusDays(2);
+        service.cadastrarDisponibilidade(profissional,new DisponibilidadeRequest(dia.getDayOfWeek().getValue(),LocalTime.of(9,0),LocalTime.of(12,0),60));
+        var primeiro=service.solicitar(new AgendamentoRequest("Primeira Pessoa","primeiro@example.com","11999990000",profissional,servico,dia.atTime(9,0),null));
+        service.solicitar(new AgendamentoRequest("Segunda Pessoa","segunda@example.com","11988880000",profissional,servico,dia.atTime(10,0),null));
+
+        assertEquals(java.util.List.of("Primeira Pessoa","Segunda Pessoa"),service.filaAgendamentos().stream().map(AgendamentoResponse::pacienteNome).toList());
+        assertEquals(primeiro,service.atenderProximo().id());
+        assertEquals(java.util.List.of("Segunda Pessoa"),service.filaAgendamentos().stream().map(AgendamentoResponse::pacienteNome).toList());
+        assertEquals("CONCLUIDO",service.agendamentos().stream().filter(a->a.id().equals(primeiro)).findFirst().orElseThrow().status());
+    }
+
     @Test void bloqueioNaoPodeSobreporConsultaSolicitada(){
         LocalDate dia=LocalDate.now(FUSO).plusDays(2);
         service.cadastrarDisponibilidade(profissional,new DisponibilidadeRequest(dia.getDayOfWeek().getValue(),LocalTime.of(9,0),LocalTime.of(12,0),15));
