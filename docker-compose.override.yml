@@ -1,0 +1,16 @@
+services:
+  application:
+    build: .
+    container_name: clinica-xavier-app
+    env_file:
+      - .env
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-clinica_xavier}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-clinica_app}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env}
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped

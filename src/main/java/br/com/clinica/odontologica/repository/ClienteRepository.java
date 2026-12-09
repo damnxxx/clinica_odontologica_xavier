@@ -86,7 +86,7 @@ public class ClienteRepository {
     }
 
     public List<Cliente> findAll() {
-        List<Cliente> clientes = jdbc.query(SELECT_CLIENTE + " ORDER BY nome, id", clienteMapper);
+        List<Cliente> clientes = jdbc.query(SELECT_CLIENTE, clienteMapper);
         clientes.forEach(this::carregarEnderecos);
         return clientes;
     }

@@ -40,6 +40,8 @@ public class AgendaController {
     @PostMapping("/api/publico/agendamentos") @ResponseStatus(HttpStatus.CREATED)
     public Map<String,String> solicitar(@Valid @RequestBody AgendamentoRequest request){ return Map.of("mensagem","Solicitação recebida. A equipe entrará em contato para confirmar.","id",service.solicitar(request).toString()); }
     @GetMapping("/api/agendamentos") public List<AgendamentoResponse> listar(){ return service.agendamentos(); }
+    @GetMapping("/api/agendamentos/fila") public List<AgendamentoResponse> fila(){ return service.filaAgendamentos(); }
+    @PostMapping("/api/agendamentos/atender-proximo") public AgendamentoResponse atenderProximo(){ return service.atenderProximo(); }
     @PostMapping("/api/agendamentos") @ResponseStatus(HttpStatus.CREATED)
     public Map<String,String> criar(@Valid @RequestBody AgendamentoPacienteRequest request){ return Map.of("id",service.criarPelaEquipe(request).toString()); }
     @PatchMapping("/api/agendamentos/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)

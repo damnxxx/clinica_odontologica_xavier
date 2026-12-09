@@ -6,6 +6,7 @@ import br.com.clinica.odontologica.exception.RegraNegocioException;
 import br.com.clinica.odontologica.model.Cliente;
 import br.com.clinica.odontologica.model.Endereco;
 import br.com.clinica.odontologica.repository.ClienteRepository;
+import br.com.clinica.odontologica.estruturas.MergeSortClientes;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,9 +33,11 @@ public class ClienteService {
 
     @Transactional(readOnly = true)
     public List<ClienteResponse> listar() {
-        return repository.findAll().stream().map(ClienteResponse::from).toList();
+        List<ClienteResponse> pacientes = repository.findAll().stream().map(ClienteResponse::from).toList();
+        return MergeSortClientes.ordenarPorNome(pacientes);
     }
 
+    /** Ordena pacientes em memória pelo nome; não altera a lista do repositório nem o banco. */
     /**
      * Lista pacientes sem ORDER BY para permitir a ordenação manual por Merge Sort
      * na camada de aplicação, conforme o requisito do Projeto Integrador.

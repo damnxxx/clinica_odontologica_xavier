@@ -1,12 +1,12 @@
 package br.com.clinica.odontologica.estruturas;
 
 import br.com.clinica.odontologica.dto.ClienteResponse;
-import br.com.clinica.odontologica.service.ClienteService;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Demonstração opcional no terminal. Execute a aplicação com
@@ -15,12 +15,6 @@ import java.util.List;
 @Component
 @ConditionalOnProperty(name = "app.demo-estruturas.enabled", havingValue = "true")
 public class DemonstracaoEstruturasRunner implements ApplicationRunner {
-    private final ClienteService clienteService;
-
-    public DemonstracaoEstruturasRunner(ClienteService clienteService) {
-        this.clienteService = clienteService;
-    }
-
     @Override
     public void run(ApplicationArguments args) {
         System.out.println("\n========== CLÍNICA ODONTOLÓGICA XAVIER ==========");
@@ -32,12 +26,8 @@ public class DemonstracaoEstruturasRunner implements ApplicationRunner {
 
     private void demonstrarFila() {
         System.out.println("\n--- FILA DE ATENDIMENTO (FIFO) ---");
-        List<ClienteResponse> pacientes = clienteService.listarSemOrdenacao();
+        List<ClienteResponse> pacientes = pacientesDeDemonstracao();
         FilaAtendimento<String> fila = new FilaAtendimento<>();
-        if (pacientes.isEmpty()) {
-            System.out.println("Nenhum paciente cadastrado. Cadastre pacientes para demonstrar a fila.");
-            return;
-        }
         for (ClienteResponse paciente : pacientes) {
             fila.enfileirar(paciente.nome());
             System.out.println("Entrou na fila: " + paciente.nome());
@@ -62,15 +52,21 @@ public class DemonstracaoEstruturasRunner implements ApplicationRunner {
 
     private void demonstrarMergeSort() {
         System.out.println("\n--- MERGE SORT DE PACIENTES ---");
-        List<ClienteResponse> recuperados = clienteService.listarSemOrdenacao();
-        if (recuperados.isEmpty()) {
-            System.out.println("Nenhum paciente cadastrado para ordenar.");
-            return;
-        }
+        List<ClienteResponse> recuperados = pacientesDeDemonstracao();
         System.out.println("Ordem recebida do banco (sem ORDER BY):");
         recuperados.forEach(p -> System.out.println(" - " + p.nome()));
         List<ClienteResponse> ordenados = MergeSortClientes.ordenarPorNome(recuperados);
         System.out.println("Ordem após Merge Sort:");
         ordenados.forEach(p -> System.out.println(" - " + p.nome()));
+    }
+
+    private List<ClienteResponse> pacientesDeDemonstracao() {
+        return List.of(cliente("Mariana Costa"), cliente("Álvaro Nunes"),
+                cliente("Bianca Souza"), cliente("Carlos Lima"));
+    }
+
+    private ClienteResponse cliente(String nome) {
+        return new ClienteResponse(UUID.randomUUID(), nome, "00000000000", "demo@example.com",
+                "11999990000", null, null, List.of());
     }
 }

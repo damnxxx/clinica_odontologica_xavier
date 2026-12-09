@@ -3,6 +3,8 @@ package br.com.clinica.odontologica.estruturas;
 import br.com.clinica.odontologica.dto.ClienteResponse;
 import java.util.ArrayList;
 import java.util.List;
+import java.text.Normalizer;
+import java.util.Locale;
 
 /** Merge Sort manual, estável, para ordenar pacientes pelo nome (sem sort nativo). */
 public final class MergeSortClientes {
@@ -32,8 +34,8 @@ public final class MergeSortClientes {
         int esquerda = inicio, direita = meio + 1, destino = inicio;
 
         while (esquerda <= meio && direita <= fim) {
-            String nomeEsquerda = dadosNome(auxiliar.get(esquerda));
-            String nomeDireita = dadosNome(auxiliar.get(direita));
+            String nomeEsquerda = normalizarNome(dadosNome(auxiliar.get(esquerda)));
+            String nomeDireita = normalizarNome(dadosNome(auxiliar.get(direita)));
             if (nomeEsquerda.compareToIgnoreCase(nomeDireita) <= 0) {
                 dados.set(destino++, auxiliar.get(esquerda++));
             } else {
@@ -46,5 +48,11 @@ public final class MergeSortClientes {
 
     private static String dadosNome(ClienteResponse cliente) {
         return cliente.nome() == null ? "" : cliente.nome();
+    }
+
+    private static String normalizarNome(String nome) {
+        return Normalizer.normalize(nome, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT);
     }
 }

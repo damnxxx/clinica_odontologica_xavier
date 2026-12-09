@@ -37,11 +37,11 @@ class EstruturasLinearesTest {
 
     @Test
     void mergeSortOrdenaSemModificarListaOriginal() {
-        List<ClienteResponse> original = List.of(cliente("Carlos"), cliente("adriana"), cliente("Lucas"));
+        List<ClienteResponse> original = List.of(cliente("Carlos"), cliente("Érico"), cliente("adriana"), cliente("Álvaro"));
         List<ClienteResponse> ordenados = MergeSortClientes.ordenarPorNome(original);
-        assertEquals(List.of("adriana", "Carlos", "Lucas"),
+        assertEquals(List.of("adriana", "Álvaro", "Carlos", "Érico"),
                 ordenados.stream().map(ClienteResponse::nome).toList());
-        assertEquals(List.of("Carlos", "adriana", "Lucas"),
+        assertEquals(List.of("Carlos", "Érico", "adriana", "Álvaro"),
                 original.stream().map(ClienteResponse::nome).toList());
     }
 

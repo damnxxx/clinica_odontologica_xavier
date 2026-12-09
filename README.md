@@ -65,29 +65,31 @@ Execute `mvn verify`. Os testes de integração usam H2 em memória com perfil `
 
 ## Projeto Integrador — Estruturas de Dados
 
-As estruturas foram implementadas em Java no pacote `br.com.clinica.odontologica.estruturas` e possuem uma demonstração opcional no terminal.
+As estruturas estão implementadas em Java no pacote `br.com.clinica.odontologica.estruturas`.
 
-- **Fila de atendimento (FIFO):** `FilaAtendimento<T>` é uma fila encadeada com referências para início e fim. `enfileirar` e `desenfileirar` executam em O(1).
-- **Pilha de ações (LIFO):** `PilhaAcoes<T>` é uma pilha encadeada com referência para o topo. `empilhar` e `desempilhar` executam em O(1).
-- **Ordenação de pacientes:** `MergeSortClientes` implementa Merge Sort manual e estável para ordenar nomes, com tempo O(n log n) e espaço auxiliar O(n). A consulta específica da demonstração recupera pacientes sem `ORDER BY`; a ordenação ocorre na aplicação, sem método nativo de ordenação.
+- **Fila de atendimento (FIFO):** `FilaAtendimento<T>` é uma fila encadeada com referências para início e fim. Inserção e remoção são O(1). A agenda persiste a ordem de chegada em `fila_ordem`; a equipe pode consultar `/api/agendamentos/fila` e atender o próximo em `/api/agendamentos/atender-proximo`.
+- **Pilha de ações (LIFO):** `PilhaAcoes<T>` é uma pilha encadeada com referência para o topo. Empilhar e desempilhar são O(1). A interface também usa uma pilha em memória para desfazer alterações de cadastro enquanto a edição permanece aberta.
+- **Ordenação de pacientes:** `MergeSortClientes` implementa Merge Sort manual e estável, com tempo O(n log n) e espaço auxiliar O(n). A listagem busca registros sem `ORDER BY` e os ordena na aplicação, sem método nativo de ordenação.
 
-### Executar a demonstração no terminal
+### Executar a demonstração no terminal do IntelliJ
 
-Com PostgreSQL ativo e as variáveis locais configuradas, execute na raiz do projeto:
+Com o PostgreSQL ativo e as variáveis locais configuradas, execute na raiz do projeto:
 
 ```bash
 mvn spring-boot:run -Dspring-boot.run.arguments="--app.demo-estruturas.enabled=true"
 ```
 
-A demonstração usa pacientes cadastrados no banco para exibir a fila e o Merge Sort. A pilha apresenta ações ilustrativas em memória e demonstra a ordem LIFO; ela não altera nem desfaz registros do banco. A fila também é mantida em memória durante a demonstração, sem persistência de uma fila de espera.
+No PowerShell do IntelliJ, se `mvn` não estiver no `PATH`, use o Maven incluído na instalação do IntelliJ:
 
-Para executar os testes unitários das estruturas:
+```powershell
+& 'C:\Program Files\JetBrains\IntelliJ IDEA 2026.2.3\plugins\maven-plugin\lib\maven3\bin\mvn.cmd' spring-boot:run '-Dspring-boot.run.arguments=--app.demo-estruturas.enabled=true'
+```
+
+A demonstração imprime exemplos fictícios no terminal para mostrar FIFO, LIFO e a saída do Merge Sort, sem ler ou alterar dados reais de pacientes. Para executar os testes unitários das estruturas:
 
 ```bash
 mvn -Dtest=EstruturasLinearesTest test
 ```
-
-**Escopo:** essas classes atendem à demonstração acadêmica das estruturas. Elas não substituem nem afirmam implementar o mecanismo de desfazer alterações da interface web. O código desse mecanismo não foi localizado na versão do repositório consultada durante esta atualização.
 
 ## Interface
 
